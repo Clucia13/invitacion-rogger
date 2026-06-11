@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Invitación — Rogger 30 años</title>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Zen+Dots&family=Saira+Condensed:wght@700;900&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; overflow:hidden; }
+
+:root {
+  --orange: #FF5E00;
+  --gold:   #FFD000;
+  --red:    #C8000A;
+  --dark:   #1a0800;
+  --cream:  #FFF5D6;
+}
+
+body {
+  background: linear-gradient(160deg, #2d1000 0%, #1a0800 50%, #251000 100%);
+  font-family: 'Saira Condensed', sans-serif;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 100%;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+/* ═══════════════════════════════
+   CANVAS DE PARTÍCULAS
+═══════════════════════════════ */
+#canvas {
+  position: fixed; inset: 0;
+  pointer-events: none; z-index: 0;
+}
+
+/* ═══════════════════════════════
+   SOBRE CERRADO
+═══════════════════════════════ */
+#envelope-wrap {
+  position: relative; z-index: 10;
+  display: flex; flex-direction: column;
+  align-items: center; gap: 14px;
+  animation: float-in .9s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes float-in {
+  from { opacity:0; transform:translateY(60px) scale(.85); }
+  to   { opacity:1; transform:translateY(0) scale(1); }
+}
+
+.envelope {
+  width: min(320px, 88vw);
+  aspect-ratio: 1.6;
+  position: relative;
+  filter: drop-shadow(0 20px 60px rgba(255,94,0,.45));
+  transition: transform .3s ease;
+}
+.envelope:hover { transform: scale(1.03) rotate(-1deg); }
+
+/* Cuerpo */
+.env-body {
+  position: absolute; inset: 0;
+  background: linear-gradient(145deg, #2a0800 0%, #1a0400 60%, #3a0d00 100%);
+  border-radius: 6px;
+  border: 2px solid rgba(255,94,0,.5);
+  overflow: hidden;
+}
+.env-body::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    repeating-linear-gradient(45deg, rgba(255,94,0,.04) 0, rgba(255,94,0,.04) 1px, transparent 1px, transparent 14px),
+    repeating-linear-gradient(-45deg, rgba(255,94,0,.04) 0, rgba(255,94,0,.04) 1px, transparent 1px, transparent 14px);
+}
+
+/* Esfera del dragón en el centro del sobre */
+.env-sphere {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 70px; height: 70px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #FFE566 0%, #FF8800 55%, #AA3300 100%);
+  box-shadow: 0 0 30px rgba(255,200,0,.6), inset 0 3px 8px rgba(255,255,255,.3);
+  display: flex; align-items: center; justify-content: center;
+}
+.env-sphere-stars {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+  transform: rotate(-8deg);
+}
+.env-star {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #CC0000;
+  box-shadow: 0 0 4px #AA0000;
+}
+/* Triángulos del sobre */
+.env-flap-top {
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 0; border-left: 160px solid transparent;
+  border-right: 160px solid transparent;
+  border-top: 90px solid #3d1000;
+  transform-origin: top center;
+  transition: transform .6s cubic-bezier(.4,0,.2,1);
+  z-index: 2;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,.4));
+}
+.env-flap-bottom {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 0; border-left: 160px solid transparent;
+  border-right: 160px solid transparent;
+  border-bottom: 80px solid #280a00;
+}
+.env-flap-left {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  height: 0; border-top: 100px solid transparent;
+  border-bottom: 100px solid transparent;
+  border-left: 100px solid #350e00;
+}
+.env-flap-right {
+  position: absolute; right: 0; top: 0; bottom: 0;
+  height: 0; border-top: 100px solid transparent;
+  border-bottom: 100px solid transparent;
+  border-right: 100px solid #2e0c00;
+}
+
+/* Sello */
+.env-seal {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 44px; height: 44px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 38%, #FFE566, #FF6600 70%, #AA2200);
+  border: 2px solid rgba(255,200,0,.6);
+  box-shadow: 0 0 16px rgba(255,160,0,.7);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Bangers', cursive;
+  font-size: 10px; color: #FFF; letter-spacing: 0.5px;
+  text-shadow: 0 1px 2px rgba(0,0,0,.5);
+  z-index: 3;
+}
+
+.tap-hint {
+  font-family: 'Zen Dots', cursive;
+  font-size: .72rem; letter-spacing: 3px; text-transform: uppercase;
+  color: rgba(255,94,0,.7);
+  animation: blink 1.8s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:.4} 50%{opacity:1} }
+
+/* ═══════════════════════════════
+   APERTURA DEL SOBRE
+═══════════════════════════════ */
+.opening .env-flap-top {
+  transform: rotateX(180deg);
+}
+
+/* ═══════════════════════════════
+   CARTA / INVITACIÓN
+═══════════════════════════════ */
+#letter {
+  position: fixed; inset: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(6,2,0,.85);
+  backdrop-filter: blur(6px);
+  opacity: 0; pointer-events: none;
+  transition: opacity .5s ease;
+  padding: 16px;
+  overflow-y: auto;
+}
+#letter.visible { opacity:1; pointer-events: all; }
+
+.letter-card {
+  width: 100%; max-width: 400px;
+  background: linear-gradient(160deg, #2e1200 0%, #1e0a00 50%, #321400 100%);
+  border: 2px solid rgba(255,94,0,.4);
+  border-radius: 20px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 30px 80px rgba(255,94,0,.25), 0 0 0 1px rgba(255,160,0,.1);
+  transform: scale(.85) translateY(40px);
+  transition: transform .6s cubic-bezier(.22,1,.36,1);
+}
+#letter.visible .letter-card { transform: scale(1) translateY(0); }
+
+/* Franja superior */
+.letter-header {
+  background: linear-gradient(135deg, #4a1800, #2a0a00);
+  padding: 28px 24px 22px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  border-bottom: 2px solid rgba(255,94,0,.3);
+}
+.letter-header::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 20% 50%, rgba(255,94,0,.15) 0%, transparent 50%),
+    radial-gradient(circle at 80% 50%, rgba(255,200,0,.1) 0%, transparent 50%);
+}
+
+/* 7 esferas decorativas */
+.spheres-row {
+  display: flex; gap: 7px; justify-content: center;
+  margin-bottom: 16px; position: relative;
+}
+.mini-sphere {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #FFE566, #FF8800 60%, #AA3300);
+  box-shadow: 0 0 10px rgba(255,200,0,.5);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 6px; color: #CC0000; font-weight: 900;
+  animation: float-sphere 3s ease-in-out infinite;
+}
+.mini-sphere:nth-child(1){animation-delay:0s}
+.mini-sphere:nth-child(2){animation-delay:.2s}
+.mini-sphere:nth-child(3){animation-delay:.4s}
+.mini-sphere:nth-child(4){animation-delay:.6s}
+.mini-sphere:nth-child(5){animation-delay:.8s}
+.mini-sphere:nth-child(6){animation-delay:1s}
+.mini-sphere:nth-child(7){animation-delay:1.2s}
+@keyframes float-sphere {
+  0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)}
+}
+
+.letter-pretitle {
+  font-family: 'Zen Dots', cursive;
+  font-size: .65rem; letter-spacing: 4px; color: rgba(255,94,0,.8);
+  text-transform: uppercase; margin-bottom: 8px; position: relative;
+}
+.letter-name {
+  font-family: 'Bangers', cursive;
+  font-size: clamp(3rem, 14vw, 5rem);
+  color: var(--gold);
+  text-shadow: 4px 4px 0 var(--red), 0 0 40px rgba(255,200,0,.4);
+  letter-spacing: 4px; line-height: .95;
+  position: relative;
+  animation: name-glow 3s ease-in-out infinite;
+}
+@keyframes name-glow {
+  0%,100%{ text-shadow:4px 4px 0 var(--red), 0 0 20px rgba(255,200,0,.3); }
+  50%    { text-shadow:4px 4px 0 var(--red), 0 0 50px rgba(255,200,0,.7); }
+}
+.letter-years {
+  font-family: 'Bangers', cursive;
+  font-size: clamp(1.6rem, 7vw, 2.4rem);
+  color: var(--orange);
+  letter-spacing: 3px;
+  text-shadow: 2px 2px 0 rgba(0,0,0,.6);
+  position: relative;
+}
+
+/* Cuerpo de la carta */
+.letter-body {
+  padding: 22px 24px 26px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+
+.info-block {
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(255,94,0,.2);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex; gap: 14px; align-items: center;
+}
+.info-icon {
+  font-size: 1.6rem; flex-shrink: 0;
+  filter: drop-shadow(0 0 8px rgba(255,200,0,.4));
+}
+.info-content {}
+.info-label {
+  font-family: 'Zen Dots', cursive;
+  font-size: .6rem; letter-spacing: 3px; color: rgba(255,94,0,.7);
+  text-transform: uppercase; margin-bottom: 3px;
+}
+.info-value {
+  font-size: 1rem; font-weight: 900; color: var(--cream);
+  line-height: 1.3;
+}
+
+/* Mensaje central */
+.letter-message {
+  text-align: center; padding: 6px 0;
+}
+.msg-line1 {
+  font-family: 'Zen Dots', cursive;
+  font-size: .7rem; letter-spacing: 3px;
+  color: rgba(255,200,0,.6); margin-bottom: 6px;
+}
+.msg-line2 {
+  font-family: 'Bangers', cursive;
+  font-size: clamp(1.1rem, 5vw, 1.6rem);
+  color: var(--cream); letter-spacing: 2px;
+  line-height: 1.3;
+  text-shadow: 0 0 20px rgba(255,94,0,.3);
+}
+
+/* Botón CONFIRMAR */
+.confirm-btn {
+  width: 100%; padding: 15px;
+  background: linear-gradient(135deg, var(--orange), #aa2a00);
+  border: none; border-radius: 12px;
+  font-family: 'Bangers', cursive;
+  font-size: 1.3rem; letter-spacing: 2px; color: white;
+  cursor: pointer;
+  box-shadow: 0 6px 24px rgba(255,94,0,.4);
+  transition: transform .15s, box-shadow .15s;
+  position: relative; overflow: hidden;
+}
+.confirm-btn::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,.1), transparent);
+  opacity: 0; transition: opacity .2s;
+}
+.confirm-btn:hover::after { opacity: 1; }
+.confirm-btn:active { transform: scale(.97); box-shadow: 0 3px 12px rgba(255,94,0,.3); }
+
+/* Confirmado */
+.confirmed-msg {
+  display: none; text-align: center; padding: 4px;
+  font-family: 'Bangers', cursive;
+  font-size: 1.5rem; letter-spacing: 3px;
+  color: #00e676;
+  text-shadow: 0 0 20px rgba(0,230,118,.5);
+  animation: pop-in .4s cubic-bezier(.22,1,.36,1);
+}
+@keyframes pop-in { from{transform:scale(.7);opacity:0} to{transform:scale(1);opacity:1} }
+
+/* Decoración rayo esquina */
+.corner-deco {
+  position: absolute;
+  font-size: 5rem; opacity: .04;
+  font-family: 'Bangers', cursive;
+  color: var(--gold);
+  pointer-events: none;
+}
+.corner-deco.tl { top: 10px; left: 10px; transform: rotate(-20deg); }
+.corner-deco.br { bottom: 10px; right: 10px; transform: rotate(20deg); }
+
+/* Close */
+.close-btn {
+  position: absolute; top: 14px; right: 14px;
+  width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(255,255,255,.07); border: 1px solid rgba(255,94,0,.3);
+  color: rgba(255,94,0,.8); font-size: 1rem; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .2s;
+}
+.close-btn:hover { background: rgba(255,94,0,.15); }
+
+/* ═══════════════════════════════
+   AURA ENERGÍA (fondo animado)
+═══════════════════════════════ */
+.aura {
+  position: fixed; inset: 0; z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 50%, rgba(255,94,0,.07) 0%, transparent 70%);
+  animation: aura-pulse 4s ease-in-out infinite;
+}
+@keyframes aura-pulse {
+  0%,100%{ opacity:.5; transform:scale(1); }
+  50%    { opacity:1; transform:scale(1.05); }
+}
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+<div class="aura"></div>
+
+<!-- SOBRE -->
+<div id="envelope-wrap" onclick="openEnvelope()">
+  <div class="envelope" id="envelope">
+    <div class="env-body">
+      <div class="env-flap-bottom"></div>
+      <div class="env-flap-left"></div>
+      <div class="env-flap-right"></div>
+      <div class="env-sphere">
+        <div class="env-sphere-stars">
+          <div class="env-star"></div><div class="env-star"></div>
+          <div class="env-star"></div><div class="env-star"></div>
+        </div>
+      </div>
+    </div>
+    <div class="env-flap-top" id="env-flap">
+      <div class="env-seal">DB</div>
+    </div>
+  </div>
+  <div class="tap-hint">✦ toca para abrir ✦</div>
+</div>
+
+<!-- CARTA -->
+<div id="letter">
+  <div class="letter-card">
+    <div class="corner-deco tl">⚡</div>
+    <div class="corner-deco br">🐉</div>
+    <button class="close-btn" onclick="closeLetter()">✕</button>
+
+    <div class="letter-header">
+      <div class="spheres-row">
+        <div class="mini-sphere">·</div>
+        <div class="mini-sphere">··</div>
+        <div class="mini-sphere">···</div>
+        <div class="mini-sphere">····</div>
+        <div class="mini-sphere">·····</div>
+        <div class="mini-sphere">······</div>
+        <div class="mini-sphere">·······</div>
+      </div>
+      <div class="letter-pretitle">⚡ Invitación Especial ⚡</div>
+      <div class="letter-name">MIS 30<br>AÑOS</div>
+      <div class="letter-years">¡ROGGER LO CELEBRA!</div>
+    </div>
+
+    <div class="letter-body">
+
+      <div class="letter-message">
+        <div class="msg-line1">— el torneo de poder más épico del año —</div>
+        <div class="msg-line2">¡Las 7 Esferas del Dragón<br>se han reunido para invocar<br>la fiesta más legendaria!</div>
+      </div>
+
+      <div class="info-block">
+        <div class="info-icon">📅</div>
+        <div class="info-content">
+          <div class="info-label">Fecha</div>
+          <div class="info-value">Sábado 20 de Junio</div>
+        </div>
+      </div>
+
+      <div class="info-block">
+        <div class="info-icon">🌙</div>
+        <div class="info-content">
+          <div class="info-label">Hora</div>
+          <div class="info-value">9:30 PM — Hasta que el Ki se agote</div>
+        </div>
+      </div>
+
+      <div class="info-block">
+        <div class="info-icon">📍</div>
+        <div class="info-content">
+          <div class="info-label">Lugar</div>
+          <div class="info-value">Al frente de Licorería Montana
+Urb. San Benito, SMP</div>
+        </div>
+      </div>
+      </div>
+
+      <input id="guest-name" type="text" placeholder="¿Cuál es tu nombre, Guerrero Z?" style="width:100%;padding:13px 16px;margin-bottom:10px;background:rgba(255,255,255,0.05);border:1.5px solid rgba(255,94,0,0.35);border-radius:12px;color:#FFF5D6;font-family:'Saira Condensed',sans-serif;font-size:1rem;font-weight:700;outline:none;transition:border-color .2s;" oninput="this.style.borderColor=this.value?'#FF5E00':'rgba(255,94,0,0.35)'">
+      <button class="confirm-btn" id="confirm-btn" onclick="confirmWA()">
+        ⚡ ¡CONFIRMAR ASISTENCIA! ⚡
+      </button>
+      <div class="confirmed-msg" id="confirmed-msg">
+        ✅ ¡PODER NIVEL: CONFIRMADO! 🐉
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// ── PARTÍCULAS KI ──
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let W, H, particles = [];
+
+function resize() {
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+function Particle() {
+  this.reset = function() {
+    this.x = Math.random() * W;
+    this.y = H + 10;
+    this.r = Math.random() * 2.5 + .5;
+    this.vx = (Math.random() - .5) * .8;
+    this.vy = -(Math.random() * 1.5 + .4);
+    this.life = 1;
+    this.decay = Math.random() * .007 + .003;
+    this.hue = Math.random() < .6 ? 30 : Math.random() < .5 ? 50 : 0;
+  };
+  this.reset();
+  this.y = Math.random() * H;
+  this.life = Math.random();
+}
+
+for (let i = 0; i < 60; i++) particles.push(new Particle());
+
+function drawParticles() {
+  ctx.clearRect(0, 0, W, H);
+  particles.forEach(p => {
+    p.x += p.vx; p.y += p.vy; p.life -= p.decay;
+    if (p.life <= 0) p.reset();
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    const col = p.hue === 0 ? `rgba(200,0,10,${p.life*.6})` :
+                p.hue === 50 ? `rgba(255,200,0,${p.life*.7})` :
+                               `rgba(255,${80+p.hue*4},0,${p.life*.7})`;
+    ctx.fillStyle = col;
+    ctx.fill();
+  });
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+// ── ABRIR SOBRE ──
+let opened = false;
+function openEnvelope() {
+  if (opened) return;
+  opened = true;
+  document.getElementById('envelope').classList.add('opening');
+  setTimeout(() => {
+    document.getElementById('letter').classList.add('visible');
+    burst();
+  }, 500);
+}
+
+// ── CERRAR CARTA ──
+function closeLetter() {
+  document.getElementById('letter').classList.remove('visible');
+  setTimeout(() => {
+    document.getElementById('envelope').classList.remove('opening');
+    opened = false;
+  }, 500);
+}
+
+// ── CONFIRMAR VÍA WHATSAPP ──
+function confirmWA() {
+  const name = document.getElementById('guest-name').value.trim();
+  if (!name) {
+    document.getElementById('guest-name').style.borderColor = '#C8000A';
+    document.getElementById('guest-name').placeholder = '⚠️ Ingresa tu nombre primero';
+    return;
+  }
+  const phone = '51986777076'; // 👈 reemplaza con tu número (ej: 51987654321)
+  const msg = encodeURIComponent(`¡Hola! Soy ${name} y confirmo mi asistencia al cumpleaños de Rogger 🐉⚡ ¡Ahí estaré!`);
+  document.getElementById('confirm-btn').style.display = 'none';
+  document.getElementById('guest-name').style.display = 'none';
+  document.getElementById('confirmed-msg').style.display = 'block';
+  burst();
+  setTimeout(() => {
+    window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
+  }, 800);
+}
+
+// ── BURST DE PARTÍCULAS ──
+function burst() {
+  for (let i = 0; i < 30; i++) {
+    const p = new Particle();
+    p.x = W / 2;
+    p.y = H / 2;
+    p.vx = (Math.random() - .5) * 5;
+    p.vy = (Math.random() - .5) * 5;
+    p.r = Math.random() * 4 + 1;
+    p.decay = .015;
+    particles.push(p);
+  }
+}
+</script>
+</body>
+</html>
